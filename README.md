@@ -131,11 +131,14 @@ A modern, enterprise-grade dashboard application featuring Apple's design philos
 ### Installation
 
 ```bash
+
 # Clone the repository
+
 git clone https://github.com/yourusername/dynamic-dashboard.git
 cd dynamic-dashboard
 
 # Install dependencies
+
 npm install
 ```
 
@@ -157,20 +160,26 @@ Development features:
 ### Build for Production
 
 ```bash
+
 # Create optimized production build
+
 npm run build
 
 # Preview production build locally
+
 npm run preview
 ```
 
 ### Code Quality
 
 ```bash
+
 # Run ESLint with auto-fix
+
 npm run lint
 
 # Format code with Prettier
+
 npm run format
 ```
 
@@ -181,37 +190,65 @@ npm run format
 ```
 dynamic-dashboard/
 ├── public/                 # Static assets
+
 │   └── favicon.ico
 ├── src/
 │   ├── assets/            # Images, fonts, global styles
+
 │   │   ├── CardView.vue   # Analytics card component
+
 │   │   ├── FilterMenu.vue # Advanced filtering UI
+
 │   │   └── main.css       # Global CSS & Tailwind imports
+
 │   ├── components/        # Reusable Vue components
+
 │   │   ├── Sidebar.vue    # Navigation sidebar
+
 │   │   ├── Header.vue     # Top navigation bar
+
 │   │   └── ...
 │   ├── stores/            # Pinia state stores
+
 │   │   ├── taskStore.js   # Task management state
+
 │   │   ├── userStore.js   # User data & auth
+
 │   │   └── appStore.js    # Global app state
+
 │   ├── views/             # Page-level components
+
 │   │   ├── HomeView.vue      # Dashboard home
+
 │   │   ├── TaskView.vue      # Task management
+
 │   │   ├── PlannerView.vue   # Calendar interface
+
 │   │   ├── ProfileView.vue   # User profile
+
 │   │   └── SettingsView.vue  # App settings
+
 │   ├── router/            # Vue Router configuration
+
 │   │   └── index.js
 │   ├── App.vue            # Root component
+
 │   └── main.js            # Application entry point
+
 ├── index.html             # HTML template
+
 ├── package.json           # Dependencies & scripts
+
 ├── vite.config.js         # Vite configuration
+
 ├── tailwind.config.js     # Tailwind customization
+
 ├── postcss.config.js      # PostCSS plugins
+
 ├── eslint.config.js       # ESLint rules
+
 └── jsconfig.json          # JavaScript config & path aliases
+
 ```
 
 ---
@@ -499,9 +536,13 @@ The app is currently deployed at: [https://shimmering-babka-b3fff3.netlify.app](
 **Automatic Deployment:**
 
 ```bash
+
 # Netlify detects and builds automatically
+
 # Build command: npm run build
+
 # Publish directory: dist
+
 ```
 
 ### Other Platforms
@@ -520,7 +561,9 @@ vercel
 <summary>GitHub Pages</summary>
 
 ```bash
+
 # Add to package.json
+
 "scripts": {
   "deploy": "npm run build && gh-pages -d dist"
 }
@@ -601,10 +644,13 @@ Contributions are welcome! Here's how you can help:
 ### Code Style
 
 ```bash
+
 # Run linter before committing
+
 npm run lint
 
 # Auto-format code
+
 npm run format
 ```
 
