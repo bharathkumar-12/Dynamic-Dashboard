@@ -1,239 +1,149 @@
 <script setup>
-import { RouterLink, RouterView, useRoute } from "vue-router";
-import { ref } from "vue";
-import { library } from '@fortawesome/fontawesome-svg-core';
-import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
-import { 
-	faChartSimple, 
-	faCalendar, 
-	faClipboard, 
-	faUser, 
-	faGear,
-	faBars,
-	faX,
-	faPlus,
-	faChevronLeft,
-	faChevronRight,
-	faMagnifyingGlass,
-	faCheck,
-	faBriefcase,
-	faUsers,
-	faFileLines,
-	faClipboardList
-} from '@fortawesome/free-solid-svg-icons';
-import {
-	Chart as ChartJS,
-	CategoryScale,
-	LinearScale,
-	PointElement,
-	LineElement,
-	Title,
-	Tooltip,
-	Legend,
-} from "chart.js";
+import { computed, watch } from 'vue'
+import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
+import AppIcon from '@/components/AppIcon.vue'
+import ToastHost from '@/components/ToastHost.vue'
+import { useToast } from '@/composables/useToast.js'
+import { FILTER_QUERY_KEYS, useFiltersStore } from '@/stores/filters.js'
+import { useActionsStore } from '@/stores/actions.js'
+import { useSettingsStore } from '@/stores/settings.js'
+import { useViewsStore } from '@/stores/views.js'
 
-// Add icons to the library
-library.add(
-	faChartSimple, 
-	faCalendar, 
-	faClipboard, 
-	faUser, 
-	faGear,
-	faBars,
-	faX,
-	faPlus,
-	faChevronLeft,
-	faChevronRight,
-	faMagnifyingGlass,
-	faCheck,
-	faBriefcase,
-	faUsers,
-	faFileLines,
-	faClipboardList
-);
+const route = useRoute()
+const router = useRouter()
+const filters = useFiltersStore()
+const actions = useActionsStore()
+const settings = useSettingsStore()
+const views = useViewsStore()
+const toast = useToast()
 
-ChartJS.register(
-	CategoryScale,
-	LinearScale,
-	PointElement,
-	LineElement,
-	Title,
-	Tooltip,
-	Legend
-);
+const NAV = [
+  { name: 'overview', label: 'Overview', icon: 'overview' },
+  { name: 'actions', label: 'Actions', icon: 'actions' },
+  { name: 'settings', label: 'Settings', icon: 'settings' },
+]
+const openActions = computed(() => actions.counts.open + actions.counts.progress)
+const isFilterRoute = computed(() => ['overview', 'kpi'].includes(route.name))
+const isCurrent = (name) => route.name === name || (name === 'overview' && route.name === 'kpi')
 
-const expandMenu = ref(false);
-const route = useRoute();
+// ---- keep the URL and the filter store in step (shareable links) ----
+const serialize = (q) => JSON.stringify(Object.keys(q).sort().map((k) => [k, q[k]]))
+const routeFilterQuery = () => Object.fromEntries(Object.entries(route.query).filter(([k, v]) => FILTER_QUERY_KEYS.includes(k) && typeof v === 'string'))
 
-const isActive = (path) => {
-	return route.path === path;
-};
+watch(
+  () => [route.name, serialize(route.query)],
+  () => {
+    if (!isFilterRoute.value) return
+    const fromUrl = routeFilterQuery()
+    if (Object.keys(fromUrl).length) {
+      if (serialize(fromUrl) !== serialize(filters.query)) filters.apply(fromUrl)
+    } else if (!filters.isDefault) {
+      router.replace({ query: { ...route.query, ...filters.query } })
+    }
+  },
+  { immediate: true, flush: 'post' },
+)
+watch(
+  () => serialize(filters.query),
+  () => {
+    if (!isFilterRoute.value) return
+    if (serialize(routeFilterQuery()) !== serialize(filters.query)) router.replace({ query: filters.query })
+  },
+)
 
-function toggleMenu() {
-	expandMenu.value = !expandMenu.value;
+function openView(view) {
+  filters.apply(view.filters)
+  if (!isFilterRoute.value) router.push({ name: 'overview', query: filters.query })
+  toast.push(`Applied “${view.name}”`)
 }
+
+const THEME_ICON = { light: 'sun', dark: 'moon', system: 'monitor' }
+const THEME_NEXT = { light: 'dark', dark: 'system', system: 'light' }
 </script>
 
 <template>
-	<div class="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800">
-		<!-- Mobile Header -->
-		<div class="relative lg:hidden">
-			<div class="backdrop-blur-xl bg-white/70 dark:bg-gray-900/70 fixed top-0 left-0 right-0 z-50 flex justify-between items-center px-6 py-4 border-b border-gray-200/50 dark:border-gray-700/50">
-				<div class="flex items-center gap-3">
-					<img
-						src="./assets/logo.svg"
-						class="h-8 w-8 object-cover rounded-xl shadow-lg"
-						alt="Logo"
-					/>
-					<span class="text-gray-900 dark:text-white text-lg font-medium">Company Name</span>
-				</div>
-				<button
-					class="text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition-colors"
-					@click="toggleMenu"
-				>
-					<font-awesome-icon v-if="!expandMenu" :icon="['fas', 'bars']" class="text-xl" />
-					<font-awesome-icon v-else :icon="['fas', 'x']" class="text-xl" />
-				</button>
-			</div>
+  <div class="min-h-screen lg:grid lg:grid-cols-[15rem_1fr]">
+    <a href="#main" class="sr-only z-[70] rounded-lg bg-brand px-4 py-2 text-brand-ink focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to content</a>
 
-			<!-- Mobile Menu -->
-			<div
-				v-if="expandMenu"
-				class="fixed inset-0 z-40 backdrop-blur-xl bg-white/95 dark:bg-gray-900/95 pt-20"
-				@click="expandMenu = false"
-			>
-				<div class="px-6 py-4 space-y-1">
-					<RouterLink
-						v-for="(item, index) in [
-							{ path: '/', icon: ['fas', 'chart-simple'], label: 'Graph Cards' },
-							{ path: '/planner', icon: ['fas', 'calendar'], label: 'Planner' },
-							{ path: '/task', icon: ['fas', 'clipboard'], label: 'Task Manager' },
-							{ path: '/profile', icon: ['fas', 'user'], label: 'Profile' },
-							{ path: '/settings', icon: ['fas', 'gear'], label: 'Settings' }
-						]"
-						:key="index"
-						:to="item.path"
-						:class="[
-							'flex items-center gap-4 px-4 py-3 rounded-2xl transition-all duration-200',
-							isActive(item.path)
-								? 'bg-gray-900 dark:bg-white text-white dark:text-gray-900 shadow-lg'
-								: 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
-						]"
-					>
-						<font-awesome-icon :icon="item.icon" class="text-lg" />
-						<span class="font-medium">{{ item.label }}</span>
-					</RouterLink>
-				</div>
-			</div>
-		</div>
+    <!-- Desktop sidebar -->
+    <aside class="sticky top-0 hidden h-screen flex-col border-r border-line bg-surface lg:flex">
+      <div class="flex items-center gap-2.5 px-5 py-5">
+        <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-brand text-brand-ink"><AppIcon name="logo" :size="20" /></span>
+        <div class="leading-tight">
+          <p class="text-sm font-semibold">Embryology KPIs</p>
+          <p class="text-xs text-muted">IVF lab quality</p>
+        </div>
+      </div>
 
-		<div class="lg:grid lg:grid-cols-[auto,1fr] min-h-screen">
-			<!-- Desktop Sidebar -->
-			<div class="hidden lg:flex">
-				<div class="w-20 group hover:w-64 transition-all duration-300 fixed top-0 left-0 h-screen backdrop-blur-xl bg-white/70 dark:bg-gray-900/70 border-r border-gray-200/50 dark:border-gray-700/50 z-40">
-					<div class="flex flex-col h-full">
-						<div class="flex items-center gap-3 p-6 border-b border-gray-200/50 dark:border-gray-700/50">
-							<div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center shadow-lg">
-								<font-awesome-icon :icon="['fas', 'chart-simple']" class="text-white text-xl" />
-							</div>
-							<div class="hidden group-hover:block">
-								<h1 class="text-lg font-semibold text-gray-900 dark:text-white tracking-tight">Analytics</h1>
-								<p class="text-xs text-gray-500 dark:text-gray-400">Enterprise Dashboard</p>
-							</div>
-						</div>
+      <nav aria-label="Main" class="space-y-1 px-3">
+        <RouterLink
+          v-for="item in NAV"
+          :key="item.name"
+          :to="{ name: item.name, query: item.name === 'overview' ? filters.query : {} }"
+          class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors"
+          :class="isCurrent(item.name) ? 'bg-brand-soft text-ink' : 'text-muted hover:bg-sunken hover:text-ink'"
+          :aria-current="isCurrent(item.name) ? 'page' : undefined"
+        >
+          <AppIcon :name="item.icon" />
+          {{ item.label }}
+          <span v-if="item.name === 'actions' && openActions" class="num ml-auto rounded-full bg-brand px-1.5 text-xs text-brand-ink" :aria-label="`${openActions} open`">{{ openActions }}</span>
+        </RouterLink>
+      </nav>
 
-						<div class="flex-1 px-4 py-8 space-y-2">
-							<RouterLink
-								v-for="(item, index) in [
-									{ path: '/', icon: ['fas', 'chart-simple'], label: 'Graph Cards' },
-									{ path: '/planner', icon: ['fas', 'calendar'], label: 'Planner' },
-									{ path: '/task', icon: ['fas', 'clipboard'], label: 'Task Manager' }
-								]"
-								:key="index"
-								:to="item.path"
-								:class="[
-									'flex items-center gap-4 px-4 py-3 rounded-2xl transition-all duration-200',
-									isActive(item.path)
-										? 'bg-gray-900 dark:bg-white text-white dark:text-gray-900 shadow-lg'
-										: 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
-								]"
-							>
-								<font-awesome-icon :icon="item.icon" class="text-lg" />
-								<span class="hidden group-hover:block font-medium">{{ item.label }}</span>
-							</RouterLink>
-						</div>
+      <section class="mt-6 min-h-0 flex-1 overflow-y-auto px-3" aria-labelledby="saved-views">
+        <h2 id="saved-views" class="px-3 pb-1 text-xs font-medium uppercase tracking-wider text-muted">Saved views</h2>
+        <ul v-if="views.views.length" class="space-y-0.5">
+          <li v-for="v in views.views" :key="v.id" class="group flex items-center rounded-lg hover:bg-sunken">
+            <button class="min-w-0 flex-1 truncate px-3 py-1.5 text-left text-sm text-muted group-hover:text-ink" @click="openView(v)">{{ v.name }}</button>
+            <button class="mr-1 rounded p-1.5 text-muted opacity-0 hover:text-bad focus-visible:opacity-100 group-hover:opacity-100" :aria-label="`Delete saved view ${v.name}`" @click="views.remove(v.id)"><AppIcon name="x" :size="14" /></button>
+          </li>
+        </ul>
+        <p v-else class="px-3 text-xs text-muted">Use “Save view” on the Overview to keep a filter combination.</p>
+      </section>
 
-						<div class="px-4 pb-8 space-y-2">
-							<RouterLink
-								v-for="(item, index) in [
-									{ path: '/profile', icon: ['fas', 'user'], label: 'Profile' },
-									{ path: '/settings', icon: ['fas', 'gear'], label: 'Settings' }
-								]"
-								:key="index"
-								:to="item.path"
-								:class="[
-									'flex items-center gap-4 px-4 py-3 rounded-2xl transition-all duration-200',
-									isActive(item.path)
-										? 'bg-gray-900 dark:bg-white text-white dark:text-gray-900 shadow-lg'
-										: 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
-								]"
-							>
-								<font-awesome-icon :icon="item.icon" class="text-lg" />
-								<span class="hidden group-hover:block font-medium">{{ item.label }}</span>
-							</RouterLink>
-						</div>
-					</div>
-				</div>
-			</div>
+      <div class="space-y-3 border-t border-line p-4">
+        <p class="chip"><span class="h-1.5 w-1.5 rounded-full bg-warn" aria-hidden="true" /> Synthetic demo data</p>
+        <button class="btn btn-ghost w-full !justify-start text-muted" @click="settings.theme = THEME_NEXT[settings.theme]">
+          <AppIcon :name="THEME_ICON[settings.theme]" :size="16" /> Theme: <span class="capitalize">{{ settings.theme }}</span>
+        </button>
+      </div>
+    </aside>
 
-			<!-- Main Content -->
-			<main class="lg:pl-20 min-h-screen">
-				<div class="p-6 pt-20 lg:pt-6">
-					<RouterView />
-				</div>
-			</main>
-		</div>
-	</div>
+    <div class="min-w-0">
+      <!-- Mobile top bar -->
+      <header class="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-surface/95 px-4 py-3 backdrop-blur lg:hidden">
+        <div class="flex items-center gap-2.5">
+          <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-brand text-brand-ink"><AppIcon name="logo" :size="18" /></span>
+          <span class="text-sm font-semibold">Embryology KPIs</span>
+        </div>
+        <button class="btn btn-ghost !px-2" :aria-label="`Theme: ${settings.theme}. Switch theme`" @click="settings.theme = THEME_NEXT[settings.theme]">
+          <AppIcon :name="THEME_ICON[settings.theme]" />
+        </button>
+      </header>
+
+      <main id="main" tabindex="-1" class="mx-auto max-w-[88rem] px-4 pb-28 pt-5 sm:px-6 lg:px-8 lg:pb-12 lg:pt-8">
+        <RouterView v-slot="{ Component }">
+          <component :is="Component" />
+        </RouterView>
+      </main>
+    </div>
+
+    <!-- Mobile tab bar -->
+    <nav aria-label="Main" class="fixed inset-x-0 bottom-0 z-40 grid grid-cols-3 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+      <RouterLink
+        v-for="item in NAV"
+        :key="item.name"
+        :to="{ name: item.name, query: item.name === 'overview' ? filters.query : {} }"
+        class="relative flex flex-col items-center gap-0.5 py-2.5 text-xs font-medium"
+        :class="isCurrent(item.name) ? 'text-brand' : 'text-muted'"
+        :aria-current="isCurrent(item.name) ? 'page' : undefined"
+      >
+        <AppIcon :name="item.icon" :size="22" />
+        {{ item.label }}
+        <span v-if="item.name === 'actions' && openActions" class="num absolute right-[calc(50%-1.75rem)] top-1.5 rounded-full bg-brand px-1.5 text-[10px] leading-4 text-brand-ink" aria-hidden="true">{{ openActions }}</span>
+      </RouterLink>
+    </nav>
+
+    <ToastHost />
+  </div>
 </template>
-
-<style>
-@import url('https://fonts.googleapis.com/css2?family=SF+Pro+Display:wght@400;500;600&display=swap');
-
-:root {
-	font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, sans-serif;
-	color-scheme: light dark;
-}
-
-body {
-	@apply antialiased;
-}
-
-/* Custom scrollbar */
-::-webkit-scrollbar {
-	width: 8px;
-	height: 8px;
-}
-
-::-webkit-scrollbar-track {
-	@apply bg-transparent;
-}
-
-::-webkit-scrollbar-thumb {
-	@apply bg-gray-300 dark:bg-gray-700 rounded-full;
-}
-
-::-webkit-scrollbar-thumb:hover {
-	@apply bg-gray-400 dark:bg-gray-600;
-}
-
-/* Smooth transitions for dark mode */
-* {
-	transition: background-color 0.3s ease, border-color 0.3s ease;
-}
-
-/* Glass morphism effect */
-.backdrop-blur-xl {
-	backdrop-filter: blur(20px);
-	-webkit-backdrop-filter: blur(20px);
-}
-</style>

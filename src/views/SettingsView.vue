@@ -1,210 +1,107 @@
 <script setup>
-import { ref } from 'vue';
+import { ref } from 'vue'
+import AppIcon from '@/components/AppIcon.vue'
+import BaseDialog from '@/components/BaseDialog.vue'
+import { PERIODS } from '@/lib/filters.js'
+import { KPIS, limitText } from '@/lib/kpis.js'
+import { clearAll } from '@/lib/storage.js'
+import { useSettingsStore } from '@/stores/settings.js'
 
-const settings = ref({
-  notifications: {
-    email: true,
-    push: true,
-    updates: false,
-    marketing: false
-  },
-  appearance: {
-    theme: 'system',
-    fontSize: 'medium',
-    reducedMotion: false
-  },
-  privacy: {
-    profileVisibility: 'public',
-    showEmail: false,
-    showLocation: true
-  },
-  language: 'English',
-  timezone: 'Pacific Time (PT)'
-});
+const settings = useSettingsStore()
+const confirmOpen = ref(false)
+const THEMES = [
+  { id: 'light', label: 'Light', icon: 'sun' },
+  { id: 'dark', label: 'Dark', icon: 'moon' },
+  { id: 'system', label: 'System', icon: 'monitor' },
+]
 
-const themes = [
-  { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' },
-  { value: 'system', label: 'System' }
-];
-
-const fontSizes = [
-  { value: 'small', label: 'Small' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'large', label: 'Large' }
-];
-
-const languages = [
-  { value: 'English', label: 'English' },
-  { value: 'Spanish', label: 'Spanish' },
-  { value: 'French', label: 'French' },
-  { value: 'German', label: 'German' }
-];
-
-const timezones = [
-  { value: 'PT', label: 'Pacific Time (PT)' },
-  { value: 'MT', label: 'Mountain Time (MT)' },
-  { value: 'CT', label: 'Central Time (CT)' },
-  { value: 'ET', label: 'Eastern Time (ET)' }
-];
-
-const visibilityOptions = [
-  { value: 'public', label: 'Public' },
-  { value: 'private', label: 'Private' },
-  { value: 'contacts', label: 'Contacts Only' }
-];
+function resetAll() {
+  clearAll()
+  location.assign('/')
+}
 </script>
 
 <template>
-  <div class="p-6 max-w-4xl mx-auto">
-    <h1 class="text-2xl font-semibold mb-6 text-gray-900 dark:text-white">Settings</h1>
+  <div class="max-w-3xl space-y-6">
+    <header>
+      <h1 class="text-2xl font-semibold tracking-tight">Settings</h1>
+      <p class="mt-1 text-sm text-muted">Preferences are saved in this browser only.</p>
+    </header>
 
-    <div class="space-y-6">
-      <!-- Notifications -->
-      <div class="bg-white dark:bg-gray-800 rounded-3xl p-6 shadow-lg">
-        <div class="flex items-center mb-4">
-          <div class="w-10 h-10 rounded-full bg-blue-100 dark:bg-blue-900 flex items-center justify-center mr-3">
-            <font-awesome-icon :icon="['fas', 'bell']" class="text-blue-500 dark:text-blue-300" />
-          </div>
-          <h2 class="text-xl font-semibold text-gray-900 dark:text-white">Notifications</h2>
-        </div>
-        <div class="space-y-4">
-          <div class="flex items-center justify-between">
-            <div>
-              <p class="font-medium text-gray-900 dark:text-white">Email Notifications</p>
-              <p class="text-sm text-gray-500 dark:text-gray-400">Receive notifications via email</p>
-            </div>
-            <label class="relative inline-flex items-center cursor-pointer">
-              <input type="checkbox" v-model="settings.notifications.email" class="sr-only peer">
-              <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600"></div>
+    <section class="card divide-y divide-line" aria-labelledby="appearance">
+      <div class="p-5">
+        <h2 id="appearance" class="text-base font-semibold">Appearance</h2>
+        <fieldset class="mt-3">
+          <legend class="label">Theme</legend>
+          <div class="flex flex-wrap gap-2">
+            <label
+              v-for="t in THEMES"
+              :key="t.id"
+              class="flex cursor-pointer items-center gap-2 rounded-lg border px-3.5 py-2 text-sm font-medium has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand"
+              :class="settings.theme === t.id ? 'border-brand bg-brand-soft text-ink' : 'border-line text-muted hover:text-ink'"
+            >
+              <input v-model="settings.theme" type="radio" name="theme" :value="t.id" class="sr-only" />
+              <AppIcon :name="t.icon" :size="16" /> {{ t.label }}
             </label>
           </div>
-          <div class="flex items-center justify-between">
-            <div>
-              <p class="font-medium text-gray-900 dark:text-white">Push Notifications</p>
-              <p class="text-sm text-gray-500 dark:text-gray-400">Receive push notifications</p>
-            </div>
-            <label class="relative inline-flex items-center cursor-pointer">
-              <input type="checkbox" v-model="settings.notifications.push" class="sr-only peer">
-              <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600"></div>
-            </label>
-          </div>
-          <div class="flex items-center justify-between">
-            <div>
-              <p class="font-medium text-gray-900 dark:text-white">Product Updates</p>
-              <p class="text-sm text-gray-500 dark:text-gray-400">Receive updates about new features</p>
-            </div>
-            <label class="relative inline-flex items-center cursor-pointer">
-              <input type="checkbox" v-model="settings.notifications.updates" class="sr-only peer">
-              <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600"></div>
-            </label>
-          </div>
-        </div>
+        </fieldset>
+        <label class="mt-4 flex cursor-pointer items-start gap-3 text-sm">
+          <input v-model="settings.reduceMotion" type="checkbox" class="mt-0.5 h-4 w-4 accent-[rgb(var(--brand))]" />
+          <span><span class="font-medium">Reduce motion</span><br /><span class="text-muted">Turn off transitions and chart animation. Your OS setting is respected automatically.</span></span>
+        </label>
       </div>
 
-      <!-- Appearance -->
-      <div class="bg-white dark:bg-gray-800 rounded-3xl p-6 shadow-lg">
-        <div class="flex items-center mb-4">
-          <div class="w-10 h-10 rounded-full bg-purple-100 dark:bg-purple-900 flex items-center justify-center mr-3">
-            <font-awesome-icon :icon="['fas', 'paint-brush']" class="text-purple-500 dark:text-purple-300" />
-          </div>
-          <h2 class="text-xl font-semibold text-gray-900 dark:text-white">Appearance</h2>
-        </div>
-        <div class="space-y-4">
-          <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Theme</label>
-            <select v-model="settings.appearance.theme" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white">
-              <option v-for="theme in themes" :key="theme.value" :value="theme.value">{{ theme.label }}</option>
+      <div class="p-5">
+        <h2 class="text-base font-semibold">Defaults</h2>
+        <div class="mt-3 grid gap-4 sm:grid-cols-2">
+          <label>
+            <span class="label">Default period</span>
+            <select v-model="settings.defaultPeriod" class="field">
+              <option v-for="p in PERIODS.filter((p) => p.id !== 'custom')" :key="p.id" :value="p.id">{{ p.label }}</option>
             </select>
-          </div>
-          <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Font Size</label>
-            <select v-model="settings.appearance.fontSize" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white">
-              <option v-for="size in fontSizes" :key="size.value" :value="size.value">{{ size.label }}</option>
-            </select>
-          </div>
-          <div class="flex items-center justify-between">
-            <div>
-              <p class="font-medium text-gray-900 dark:text-white">Reduced Motion</p>
-              <p class="text-sm text-gray-500 dark:text-gray-400">Reduce animation and motion</p>
-            </div>
-            <label class="relative inline-flex items-center cursor-pointer">
-              <input type="checkbox" v-model="settings.appearance.reducedMotion" class="sr-only peer">
-              <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600"></div>
-            </label>
-          </div>
+            <span class="mt-1 block text-xs text-muted">Used when you reset filters on a fresh visit.</span>
+          </label>
+          <label class="flex cursor-pointer items-start gap-3 text-sm sm:pt-5">
+            <input v-model="settings.controlLimits" type="checkbox" class="mt-0.5 h-4 w-4 accent-[rgb(var(--brand))]" />
+            <span><span class="font-medium">Show control limits on trend charts</span><br /><span class="text-muted">±3σ limits that flag statistically unusual periods.</span></span>
+          </label>
         </div>
       </div>
+    </section>
 
-      <!-- Privacy -->
-      <div class="bg-white dark:bg-gray-800 rounded-3xl p-6 shadow-lg">
-        <div class="flex items-center mb-4">
-          <div class="w-10 h-10 rounded-full bg-green-100 dark:bg-green-900 flex items-center justify-center mr-3">
-            <font-awesome-icon :icon="['fas', 'shield']" class="text-green-500 dark:text-green-300" />
-          </div>
-          <h2 class="text-xl font-semibold text-gray-900 dark:text-white">Privacy</h2>
-        </div>
-        <div class="space-y-4">
-          <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Profile Visibility</label>
-            <select v-model="settings.privacy.profileVisibility" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white">
-              <option v-for="option in visibilityOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
-            </select>
-          </div>
-          <div class="flex items-center justify-between">
-            <div>
-              <p class="font-medium text-gray-900 dark:text-white">Show Email Address</p>
-              <p class="text-sm text-gray-500 dark:text-gray-400">Display your email on your profile</p>
-            </div>
-            <label class="relative inline-flex items-center cursor-pointer">
-              <input type="checkbox" v-model="settings.privacy.showEmail" class="sr-only peer">
-              <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600"></div>
-            </label>
-          </div>
-          <div class="flex items-center justify-between">
-            <div>
-              <p class="font-medium text-gray-900 dark:text-white">Show Location</p>
-              <p class="text-sm text-gray-500 dark:text-gray-400">Display your location on your profile</p>
-            </div>
-            <label class="relative inline-flex items-center cursor-pointer">
-              <input type="checkbox" v-model="settings.privacy.showLocation" class="sr-only peer">
-              <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600"></div>
-            </label>
-          </div>
-        </div>
+    <section class="card p-5" aria-labelledby="targets">
+      <h2 id="targets" class="text-base font-semibold">KPI targets</h2>
+      <p class="mt-1 text-sm text-muted">Illustrative values modelled on the Vienna Consensus laboratory indicators. A real lab would set its own validated targets.</p>
+      <div class="mt-3 overflow-x-auto">
+        <table class="w-full min-w-[28rem] text-left text-sm">
+          <thead class="text-xs uppercase tracking-wider text-muted">
+            <tr><th scope="col" class="py-2 pr-3 font-medium">Indicator</th><th scope="col" class="px-3 py-2 text-right font-medium">Competency</th><th scope="col" class="py-2 pl-3 text-right font-medium">Benchmark</th></tr>
+          </thead>
+          <tbody class="divide-y divide-line">
+            <tr v-for="k in KPIS" :key="k.id">
+              <th scope="row" class="py-2 pr-3 font-normal">{{ k.title }}</th>
+              <td class="num px-3 py-2 text-right">{{ limitText(k, k.competency) }}</td>
+              <td class="num py-2 pl-3 text-right">{{ limitText(k, k.benchmark) }}</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
+    </section>
 
-      <!-- Language & Region -->
-      <div class="bg-white dark:bg-gray-800 rounded-3xl p-6 shadow-lg">
-        <div class="flex items-center mb-4">
-          <div class="w-10 h-10 rounded-full bg-yellow-100 dark:bg-yellow-900 flex items-center justify-center mr-3">
-            <font-awesome-icon :icon="['fas', 'globe']" class="text-yellow-500 dark:text-yellow-300" />
-          </div>
-          <h2 class="text-xl font-semibold text-gray-900 dark:text-white">Language & Region</h2>
-        </div>
-        <div class="space-y-4">
-          <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Language</label>
-            <select v-model="settings.language" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white">
-              <option v-for="lang in languages" :key="lang.value" :value="lang.value">{{ lang.label }}</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Timezone</label>
-            <select v-model="settings.timezone" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white">
-              <option v-for="tz in timezones" :key="tz.value" :value="tz.label">{{ tz.label }}</option>
-            </select>
-          </div>
-        </div>
-      </div>
+    <section class="card p-5" aria-labelledby="data">
+      <h2 id="data" class="text-base font-semibold">Data</h2>
+      <p class="mt-1 text-sm text-muted">
+        This demo has no backend and no patient data. About 2,300 synthetic cycles covering the last 18 months are generated in your browser, with a fixed seed so everyone sees the same story.
+        Saved views, filters, settings and corrective actions are stored in localStorage.
+      </p>
+      <button class="btn btn-danger mt-4" @click="confirmOpen = true"><AppIcon name="trash" :size="16" /> Reset all local data</button>
+    </section>
 
-      <!-- Save Button -->
-      <div class="flex justify-end">
-        <button class="px-6 py-3 bg-blue-500 text-white rounded-xl hover:bg-blue-600 transition-colors flex items-center">
-          <font-awesome-icon :icon="['fas', 'save']" class="mr-2" />
-          Save Changes
-        </button>
+    <BaseDialog :open="confirmOpen" title="Reset all local data?" description="This clears your settings, saved views, filters and corrective actions, then reloads the app." @close="confirmOpen = false">
+      <div class="flex justify-end gap-2">
+        <button class="btn" @click="confirmOpen = false">Cancel</button>
+        <button class="btn btn-primary" @click="resetAll">Reset and reload</button>
       </div>
-    </div>
-    </div>
+    </BaseDialog>
+  </div>
 </template>
